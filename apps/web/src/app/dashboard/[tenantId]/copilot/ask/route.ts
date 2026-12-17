@@ -1,0 +1,23 @@
+import { NextResponse } from "next/server";
+import { apiCall } from "@/lib/api";
+import { getToken } from "@/lib/session";
+
+// The browser never holds the API token; this route forwards the question to the API from the server.
+export async function POST(req: Request, { params }: { params: Promise<{ tenantId: string }> }) {
+  const origin = req.headers.get("origin");
+  if (origin && new URL(origin).host !== req.headers.get("host")) return NextResponse.json({ error: "Not allowed." }, { status: 403 });
+  const token = await getToken();
+  if (!token) return NextResponse.json({ error: "Your session expired. Please sign in again." }, { status: 401 });
+  const { tenantId } = await params;
+  let input: { question?: string };
+  try {
+    input = await req.json();
+  } catch {
+    return NextResponse.json({ error: "Bad request." }, { status: 400 });
+  }
+  const r = await apiCall<Record<string, unknown>>(`/tenants/${encodeURIComponent(tenantId)}/ai/copilot/ask`, {
+    method: "POST", token, body: { question: String(input.question ?? "").slice(0, 300) },
+  });
+  if (!r.ok) return NextResponse.json({ error: r.message }, { status: r.status });
+  return NextResponse.json(r.data, { headers: { "Cache-Control": "no-store" } });
+}

@@ -1,0 +1,215 @@
+
+===== API: install =====
+$ pip install -q -r requirements-dev.txt
+[exit 0]
+
+===== API: tests (full output, no early stop) =====
+$ python -m pytest -q -p no:cacheprovider --tb=short
+........................................................................ [  6%]
+........................................................................ [ 13%]
+........................................................................ [ 19%]
+........................................................................ [ 26%]
+........................................................................ [ 32%]
+........................................................................ [ 39%]
+........................................................................ [ 46%]
+........................................................................ [ 52%]
+........................................................................ [ 59%]
+........................................................................ [ 65%]
+........................................................................ [ 72%]
+........................................................................ [ 78%]
+.....................................................................sss [ 85%]
+ssss.................................................................... [ 92%]
+........................................................................ [ 98%]
+...............                                                          [100%]
+=============================== warnings summary ===============================
+.venv/lib/python3.14/site-packages/fastapi/testclient.py:1
+  /mnt/c/Users/User/Desktop/PJ/I-Mus/apps/api/.venv/lib/python3.14/site-packages/fastapi/testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+1088 passed, 7 skipped, 1 warning in 757.28s (0:12:37)
+[exit 0]
+
+===== API: undefined-name scan (rough; __file__ hits are expected) =====
+$ python /mnt/c/Users/User/Desktop/PJ/I-Mus/tools/undef_check.py app
+undefined-name findings: 0
+[exit 0]
+
+===== API: imports and call signatures =====
+$ python /mnt/c/Users/User/Desktop/PJ/I-Mus/tools/import_check.py .
+import findings: 0
+[exit 0]
+$ python /mnt/c/Users/User/Desktop/PJ/I-Mus/tools/call_check.py .
+call findings: 0
+[exit 0]
+
+===== API: app imports and migrations chain =====
+$ python -c import app.main; print('app imports ok')
+app imports ok
+[exit 0]
+$ python -c from alembic.config import Config; from alembic.script import ScriptDirectory; s=ScriptDirectory.from_config(Config('alembic.ini')); print('heads:', s.get_heads())
+heads: ['0047']
+[exit 0]
+
+===== API: Postgres RLS tests skipped (set TEST_POSTGRES_URL to an empty scratch database to run them) =====
+
+===== WEB: accessibility scan (rough static check) =====
+$ python3 /mnt/c/Users/User/Desktop/PJ/I-Mus/tools/a11y_scan.py /mnt/c/Users/User/Desktop/PJ/I-Mus/apps/web/src
+accessibility findings: 0
+[exit 0]
+
+===== DOCS: database diagram is up to date =====
+$ python3 /mnt/c/Users/User/Desktop/PJ/I-Mus/tools/make_erd.py --check
+docs/erd.md is up to date
+[exit 0]
+
+===== WEB: install, typecheck, build =====
+$ npm install --no-audit --no-fund
+
+up to date in 1s
+[exit 0]
+$ npm run typecheck
+
+> web@0.1.0 typecheck
+> tsc --noEmit
+
+[exit 0]
+$ npm run build
+
+> web@0.1.0 build
+> next build
+
+   ▲ Next.js 15.5.31
+   - Environments: .env
+   - Experiments (use with caution):
+     · serverActions
+
+   Creating an optimized production build ...
+ ✓ Compiled successfully in 8.4s
+   Linting and checking validity of types ...
+   Collecting page data ...
+   Generating static pages (0/26) ...
+   Generating static pages (6/26) 
+   Generating static pages (12/26) 
+   Generating static pages (19/26) 
+ ✓ Generating static pages (26/26)
+   Finalizing page optimization ...
+   Collecting build traces ...
+
+Route (app)                                                              Size  First Load JS
+┌ ƒ /                                                                   935 B         107 kB
+├ ƒ /_not-found                                                          1 kB         104 kB
+├ ƒ /[page]                                                             317 B         107 kB
+├ ƒ /admin                                                              211 B         103 kB
+├ ƒ /admin/analytics                                                    211 B         103 kB
+├ ƒ /admin/audit                                                        317 B         107 kB
+├ ƒ /admin/inquiries                                                    211 B         103 kB
+├ ƒ /admin/invoices                                                     317 B         107 kB
+├ ƒ /admin/ops                                                          317 B         107 kB
+├ ƒ /admin/settings                                                     211 B         103 kB
+├ ƒ /admin/site                                                         317 B         107 kB
+├ ƒ /admin/tenants                                                      317 B         107 kB
+├ ƒ /admin/tenants/[tenantId]                                           317 B         107 kB
+├ ƒ /contact                                                            317 B         107 kB
+├ ƒ /dashboard                                                          317 B         107 kB
+├ ƒ /dashboard/[tenantId]                                               317 B         107 kB
+├ ƒ /dashboard/[tenantId]/billing                                       361 B         107 kB
+├ ƒ /dashboard/[tenantId]/catalog                                       317 B         107 kB
+├ ƒ /dashboard/[tenantId]/copilot                                     1.15 kB         107 kB
+├ ƒ /dashboard/[tenantId]/copilot/ask                                   211 B         103 kB
+├ ƒ /dashboard/[tenantId]/customers                                     317 B         107 kB
+├ ƒ /dashboard/[tenantId]/customers/[customerId]                        317 B         107 kB
+├ ƒ /dashboard/[tenantId]/data/[what]                                   211 B         103 kB
+├ ƒ /dashboard/[tenantId]/disputes                                      317 B         107 kB
+├ ƒ /dashboard/[tenantId]/homepage                                    1.97 kB         108 kB
+├ ƒ /dashboard/[tenantId]/homepage/image/[kind]                         211 B         103 kB
+├ ƒ /dashboard/[tenantId]/inventory                                     317 B         107 kB
+├ ƒ /dashboard/[tenantId]/loyalty                                       317 B         107 kB
+├ ƒ /dashboard/[tenantId]/margins                                       317 B         107 kB
+├ ƒ /dashboard/[tenantId]/marketing                                   1.82 kB         108 kB
+├ ƒ /dashboard/[tenantId]/marketing/draft                               211 B         103 kB
+├ ƒ /dashboard/[tenantId]/orders                                        317 B         107 kB
+├ ƒ /dashboard/[tenantId]/orders/[orderId]                              317 B         107 kB
+├ ƒ /dashboard/[tenantId]/pages                                         317 B         107 kB
+├ ƒ /dashboard/[tenantId]/pdf/[kind]                                    211 B         103 kB
+├ ƒ /dashboard/[tenantId]/privacy                                       317 B         107 kB
+├ ƒ /dashboard/[tenantId]/products                                      317 B         107 kB
+├ ƒ /dashboard/[tenantId]/products/[productId]                        2.59 kB         109 kB
+├ ƒ /dashboard/[tenantId]/products/[productId]/ai                       211 B         103 kB
+├ ƒ /dashboard/[tenantId]/products/[productId]/image/[imageId]          211 B         103 kB
+├ ƒ /dashboard/[tenantId]/products/[productId]/photo-check/[imageId]    211 B         103 kB
+├ ƒ /dashboard/[tenantId]/products/export                               211 B         103 kB
+├ ƒ /dashboard/[tenantId]/products/import                             2.03 kB         108 kB
+├ ƒ /dashboard/[tenantId]/products/import/submit                        211 B         103 kB
+├ ƒ /dashboard/[tenantId]/promotions                                    317 B         107 kB
+├ ƒ /dashboard/[tenantId]/purchasing                                    317 B         107 kB
+├ ƒ /dashboard/[tenantId]/purchasing/[poId]                             317 B         107 kB
+├ ƒ /dashboard/[tenantId]/purchasing/new                                317 B         107 kB
+├ ƒ /dashboard/[tenantId]/reports                                       520 B         107 kB
+├ ƒ /dashboard/[tenantId]/reports/csv/[kind]                            211 B         103 kB
+├ ƒ /dashboard/[tenantId]/reports/more                                  520 B         107 kB
+├ ƒ /dashboard/[tenantId]/reviews                                       317 B         107 kB
+├ ƒ /dashboard/[tenantId]/risk                                          317 B         107 kB
+├ ƒ /dashboard/[tenantId]/seller                                        317 B         107 kB
+├ ƒ /dashboard/[tenantId]/shipping                                      317 B         107 kB
+├ ƒ /dashboard/[tenantId]/support                                       317 B         107 kB
+├ ƒ /dashboard/[tenantId]/theme                                         317 B         107 kB
+├ ƒ /dashboard/[tenantId]/theme/logo                                    211 B         103 kB
+├ ƒ /dashboard/[tenantId]/unpaid                                        317 B         107 kB
+├ ƒ /dashboard/[tenantId]/vendor-orders                                 317 B         107 kB
+├ ƒ /dashboard/[tenantId]/vendors                                       317 B         107 kB
+├ ƒ /dashboard/[tenantId]/vendors/[vendorId]/documents                  317 B         107 kB
+├ ƒ /dashboard/[tenantId]/vendors/[vendorId]/documents/[documentId]     211 B         103 kB
+├ ƒ /dashboard/[tenantId]/vendors/payouts                               520 B         107 kB
+├ ƒ /dashboard/[tenantId]/vendors/performance                           520 B         107 kB
+├ ƒ /dashboard/[tenantId]/vendors/statements                            520 B         107 kB
+├ ƒ /dashboard/[tenantId]/webhooks                                      317 B         107 kB
+├ ƒ /dashboard/security                                               1.75 kB         108 kB
+├ ƒ /dashboard/security/export                                          211 B         103 kB
+├ ƒ /dashboard/security/mfa                                             211 B         103 kB
+├ ƒ /forgot-password                                                    317 B         107 kB
+├ ƒ /lang                                                               211 B         103 kB
+├ ƒ /login                                                              317 B         107 kB
+├ ƒ /pricing                                                            317 B         107 kB
+├ ƒ /register                                                           317 B         107 kB
+├ ƒ /reset-password                                                     317 B         107 kB
+├ ƒ /session/renew                                                      211 B         103 kB
+├ ƒ /storefront/[slug]                                                1.83 kB         108 kB
+├ ƒ /storefront/[slug]/account                                          317 B         107 kB
+├ ƒ /storefront/[slug]/account/export                                   211 B         103 kB
+├ ƒ /storefront/[slug]/account/forgot                                   317 B         107 kB
+├ ƒ /storefront/[slug]/account/login                                    317 B         107 kB
+├ ƒ /storefront/[slug]/account/orders/[number]                          317 B         107 kB
+├ ƒ /storefront/[slug]/account/register                                 317 B         107 kB
+├ ƒ /storefront/[slug]/account/reset                                    211 B         103 kB
+├ ƒ /storefront/[slug]/account/rewards                                  317 B         107 kB
+├ ƒ /storefront/[slug]/account/wishlist                                 317 B         107 kB
+├ ƒ /storefront/[slug]/assistant                                        211 B         103 kB
+├ ƒ /storefront/[slug]/cart                                             317 B         107 kB
+├ ƒ /storefront/[slug]/category/[catSlug]                               211 B         103 kB
+├ ƒ /storefront/[slug]/checkout                                         317 B         107 kB
+├ ƒ /storefront/[slug]/images/[kind]                                    211 B         103 kB
+├ ƒ /storefront/[slug]/logo                                             211 B         103 kB
+├ ƒ /storefront/[slug]/manifest.webmanifest                             211 B         103 kB
+├ ƒ /storefront/[slug]/media/[imageId]                                  211 B         103 kB
+├ ƒ /storefront/[slug]/orders/[number]                                  361 B         107 kB
+├ ƒ /storefront/[slug]/pages/[key]                                      317 B         107 kB
+├ ƒ /storefront/[slug]/products/[productSlug]                           165 B         106 kB
+├ ƒ /storefront/[slug]/search                                           317 B         107 kB
+├ ƒ /storefront/[slug]/sell                                             317 B         107 kB
+├ ƒ /storefront/[slug]/support/ask                                      211 B         103 kB
+├ ƒ /storefront/[slug]/support/request                                  211 B         103 kB
+└ ƒ /verify-email                                                       317 B         107 kB
++ First Load JS shared by all                                          103 kB
+  ├ chunks/1255-938ff32cf2158a6c.js                                   46.6 kB
+  ├ chunks/4bd1b696-f785427dddbba9fb.js                               54.2 kB
+  └ other shared chunks (total)                                       1.98 kB
+
+
+ƒ Middleware                                                          34.6 kB
+
+ƒ  (Dynamic)  server-rendered on demand
+
+[exit 0]
+
+===== SUMMARY =====

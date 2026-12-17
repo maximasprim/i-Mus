@@ -1,0 +1,47 @@
+services:
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: postgres  # superuser, used only by the init script; the app connects as "app" (see db/init-roles.sql)
+      POSTGRES_PASSWORD: postgres
+    ports: ["5432:5432"]
+    volumes: ["pgdata:/var/lib/postgresql/data", "./db/init-roles.sql:/docker-entrypoint-initdb.d/10-roles.sql:ro"]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U app -d commerce"]
+      interval: 5s
+      retries: 10
+
+  redis:
+    image: redis:7
+    ports: ["6379:6379"]
+
+  api:
+    build: ../apps/api
+    env_file: ../apps/api/.env
+    environment:
+      DATABASE_URL: postgresql+psycopg://app:app@db:5432/commerce
+    depends_on:
+      db: { condition: service_healthy }
+    ports: ["8000:8000"]
+    command: sh -c "alembic upgrade head && uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload"
+    volumes: ["../apps/api:/app"]
+
+  worker:
+    build: ../apps/api
+    env_file: ../apps/api/.env
+    environment:
+      DATABASE_URL: postgresql+psycopg://app:app@db:5432/commerce
+    depends_on:
+      db: { condition: service_healthy }
+    command: python -m app.worker
+
+  web:
+    build: ../apps/web
+    environment:
+      API_URL: http://api:8000
+      NEXT_PUBLIC_PLATFORM_DOMAIN: localhost
+    depends_on: [api]
+    ports: ["3000:3000"]
+
+volumes:
+  pgdata:

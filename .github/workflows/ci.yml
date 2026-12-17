@@ -1,0 +1,95 @@
+name: CI
+# Runs on every push to any branch and on demand (Actions tab > CI > Run workflow).
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  api:
+    runs-on: ubuntu-latest
+    defaults: { run: { working-directory: apps/api } }
+    services:
+      postgres:
+        image: postgres:16
+        env: { POSTGRES_PASSWORD: postgres, POSTGRES_DB: rls_test }
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U postgres" --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      TEST_POSTGRES_URL: postgresql+psycopg://postgres:postgres@localhost:5432/rls_test
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12", cache: pip, cache-dependency-path: apps/api/requirements-dev.txt }
+      - run: pip install -r requirements-dev.txt
+      # Lint findings should not hide test results, so lint reports but does not stop the run.
+      - run: ruff check .
+        continue-on-error: true
+      - name: Pure-rule tests (no dependencies)
+        run: python -m unittest $(ls tests/test_pure_*.py | sed 's#/#.#;s#\.py$##')
+      - name: Full API tests (SQLite) and Postgres row-level security tests
+        run: pytest -q -p no:cacheprovider --tb=short 2>&1 | tee ../../api-test-report.txt; exit ${PIPESTATUS[0]}
+      - name: Undefined-name scan
+        run: python ../../tools/undef_check.py app
+      - name: Import and call-signature scan
+        run: python ../../tools/import_check.py . && python ../../tools/call_check.py .
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: api-test-report, path: api-test-report.txt }
+
+  web:
+    runs-on: ubuntu-latest
+    defaults: { run: { working-directory: apps/web } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm install --no-audit --no-fund
+      - run: npm run typecheck
+      - run: npm run build
+
+  # Real browser against the real API and web app. Starts after the cheaper jobs pass.
+  e2e:
+    needs: [api, web]
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env: { POSTGRES_PASSWORD: postgres, POSTGRES_DB: e2e }
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U postgres" --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      DATABASE_URL: postgresql+psycopg://postgres:postgres@localhost:5432/e2e
+      PLATFORM_DOMAIN: localhost
+      CORS_ORIGINS: http://localhost:3000
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - name: Start the API
+        working-directory: apps/api
+        run: |
+          pip install -r requirements.txt
+          alembic upgrade head
+          nohup uvicorn app.main:app --port 8000 > ../../api.log 2>&1 &
+          for i in $(seq 1 30); do curl -fs http://localhost:8000/health && break; sleep 1; done
+      - name: Build and start the web app
+        working-directory: apps/web
+        run: |
+          npm install --no-audit --no-fund
+          API_URL=http://localhost:8000 NEXT_PUBLIC_PLATFORM_DOMAIN=localhost npm run build
+          API_URL=http://localhost:8000 NEXT_PUBLIC_PLATFORM_DOMAIN=localhost nohup npm start > ../../web.log 2>&1 &
+          for i in $(seq 1 30); do curl -fs http://localhost:3000/ > /dev/null && break; sleep 1; done
+      - name: Run the browser tests
+        working-directory: e2e
+        run: |
+          npm install --no-audit --no-fund
+          npx playwright install --with-deps chromium
+          npx playwright test
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: e2e-report, path: "e2e/playwright-report\ne2e/test-results\napi.log\nweb.log" }

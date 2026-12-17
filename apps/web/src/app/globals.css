@@ -1,0 +1,74 @@
+/* Shared look for the whole site: the shop, the dashboard and the admin.
+   Plain CSS, no build step. Colours are variables so a shop's accent colour (--accent) still wins where it is set. */
+:root {
+  --text: #111;
+  --muted: #555;
+  --line: #d9d9d9;
+  --surface: #fff;
+  --accent: #14532d;
+  --focus: #1d4ed8;
+  --danger: #b91c1c;
+  color-scheme: light;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+body { margin: 0; color: var(--text); font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; line-height: 1.5; overflow-wrap: break-word; }
+img, svg, video { max-width: 100%; height: auto; }
+h1 { font-size: clamp(1.5rem, 4vw, 2rem); line-height: 1.2; }
+h2 { font-size: clamp(1.2rem, 3vw, 1.5rem); line-height: 1.25; }
+a { color: var(--accent); text-underline-offset: .15em; }
+a:hover { text-decoration-thickness: 2px; }
+small, .muted { color: var(--muted); }
+
+/* Anyone using the keyboard can always see where they are. */
+:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; border-radius: 2px; }
+input:focus-visible, select:focus-visible, textarea:focus-visible, button:focus-visible { outline-offset: 1px; }
+
+/* Skip straight to the page content; only visible when focused. */
+.skip-link { position: absolute; left: .5rem; top: -4rem; z-index: 1000; background: #fff; color: #111; padding: .6rem 1rem; border: 2px solid var(--focus); border-radius: 6px; }
+.skip-link:focus { top: .5rem; }
+#main-content:focus { outline: none; }
+
+/* Comfortable tap targets on touch screens (44px is the usual minimum). */
+button, [type="submit"], select, input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]) { min-height: 44px; }
+button { font: inherit; cursor: pointer; }
+button:disabled { cursor: not-allowed; opacity: .6; }
+input[type="checkbox"], input[type="radio"] { width: 1.15rem; height: 1.15rem; vertical-align: -.15em; }
+textarea { font: inherit; }
+nav a, .tap { display: inline-block; padding: .35rem .15rem; }
+
+/* Wide tables scroll sideways inside their own box instead of stretching the page. */
+.table-scroll { overflow-x: auto; max-width: 100%; margin: 0 0 1rem; }
+.table-scroll table { min-width: 36rem; }
+.table-scroll:focus-visible { outline: 3px solid var(--focus); }
+th, td { vertical-align: top; }
+
+/* The dashboard menu: groups of links that wrap to any screen width. */
+.menu-grid { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); margin: 0 0 1.5rem; }
+.menu-group { border: 1px solid var(--line); border-radius: 8px; padding: .75rem 1rem; background: var(--surface); }
+.menu-group h2 { font-size: 1rem; margin: 0 0 .35rem; }
+.menu-group ul { list-style: none; margin: 0; padding: 0; }
+.menu-group a { display: block; padding: .3rem 0; }
+
+/* Small screens: tighter side space and single columns. */
+@media (max-width: 600px) {
+  main { padding-left: 1rem !important; padding-right: 1rem !important; }
+  form[style*="inline"] { display: block !important; }
+}
+
+/* People who ask their device for less motion get none. */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
+}
+
+/* Forced-colours (high contrast) mode keeps borders visible. */
+@media (forced-colors: active) {
+  button, input, select, textarea { border: 1px solid ButtonText; }
+}
+
+@media print {
+  .skip-link, nav, button, form[role="search"] { display: none !important; }
+  a { color: inherit; text-decoration: none; }
+  body { color: #000; }
+}

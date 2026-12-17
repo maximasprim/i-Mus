@@ -1,0 +1,61 @@
+# A single-server production layout. Read docs/deployment.md first: it explains each value and what to set up beforehand.
+# The database is NOT here: use a managed Postgres (for example Supabase) and put its connection string in apps/api/.env.
+services:
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    ports: ["80:80", "443:443"]
+    environment:
+      ACME_EMAIL: ${ACME_EMAIL}
+      PLATFORM_DOMAIN: ${PLATFORM_DOMAIN}
+      TLS_ASK_SECRET: ${TLS_ASK_SECRET}
+    volumes: ["./Caddyfile:/etc/caddy/Caddyfile:ro", "caddy_data:/data", "caddy_config:/config"]
+    depends_on: [api, web]
+
+  redis:
+    image: redis:7
+    restart: unless-stopped
+    command: ["redis-server", "--save", "", "--appendonly", "no"]  # rate-limit counters only; losing them on restart is fine
+
+  migrate:
+    build: ../apps/api
+    env_file: ../apps/api/.env
+    command: alembic upgrade head
+    restart: "no"
+
+  api:
+    build: ../apps/api
+    restart: unless-stopped
+    env_file: ../apps/api/.env
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+      redis: { condition: service_started }
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://localhost:8000/health/ready', timeout=4).status == 200 else 1)"]
+      interval: 15s
+      timeout: 6s
+      retries: 5
+
+  # Run exactly one worker. (Two would not corrupt anything, but would double the load for no benefit.)
+  worker:
+    build: ../apps/api
+    restart: unless-stopped
+    env_file: ../apps/api/.env
+    command: python -m app.worker
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+
+  web:
+    build:
+      context: ../apps/web
+      dockerfile: Dockerfile.prod
+      args:
+        NEXT_PUBLIC_PLATFORM_DOMAIN: ${PLATFORM_DOMAIN}
+    restart: unless-stopped
+    environment:
+      API_URL: http://api:8000
+    depends_on: [api]
+
+volumes:
+  caddy_data:
+  caddy_config:
